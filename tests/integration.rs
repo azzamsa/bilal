@@ -1,12 +1,12 @@
 use std::{env, error::Error, process::Command};
 
-use assert_cmd::{crate_name, prelude::*};
+use assert_cmd::{pkg_name, prelude::*};
 use assert_fs::{TempDir, fixture::ChildPath, prelude::*};
 use predicates::prelude::*;
 
 #[test]
 fn help() -> Result<(), Box<dyn Error>> {
-    let mut cmd = Command::cargo_bin(crate_name!())?;
+    let mut cmd = Command::cargo_bin(pkg_name!())?;
     cmd.arg("-h");
     cmd.assert()
         .success()
@@ -19,7 +19,7 @@ fn all() -> Result<(), Box<dyn Error>> {
     let (temp_dir, config) = setup_config()?;
     config.write_str(&config_base())?;
 
-    let mut cmd = Command::cargo_bin(crate_name!())?;
+    let mut cmd = Command::cargo_bin(pkg_name!())?;
     cmd.arg("all").arg("--config").arg(config.to_path_buf());
     cmd.assert()
         .success()
@@ -38,7 +38,7 @@ fn current() -> Result<(), Box<dyn Error>> {
     let (temp_dir, config) = setup_config()?;
     config.write_str(&config_base())?;
 
-    let mut cmd = Command::cargo_bin(crate_name!())?;
+    let mut cmd = Command::cargo_bin(pkg_name!())?;
     cmd.arg("current")
         .arg("--json")
         .arg("--config")
@@ -57,7 +57,7 @@ fn next() -> Result<(), Box<dyn Error>> {
     let (temp_dir, config) = setup_config()?;
     config.write_str(&config_base())?;
 
-    let mut cmd = Command::cargo_bin(crate_name!())?;
+    let mut cmd = Command::cargo_bin(pkg_name!())?;
     cmd.arg("next")
         .arg("--json")
         .arg("--config")
@@ -76,7 +76,7 @@ fn all_12h_format() -> Result<(), Box<dyn Error>> {
     let (temp_dir, config) = setup_config()?;
     config.write_str(&config_12h())?;
 
-    let mut cmd = Command::cargo_bin(crate_name!())?;
+    let mut cmd = Command::cargo_bin(pkg_name!())?;
     cmd.arg("all").arg("--config").arg(config.to_path_buf());
     cmd.assert()
         .success()
@@ -91,7 +91,7 @@ fn next_12h_format() -> Result<(), Box<dyn Error>> {
     let (temp_dir, config) = setup_config()?;
     config.write_str(&config_12h())?;
 
-    let mut cmd = Command::cargo_bin(crate_name!())?;
+    let mut cmd = Command::cargo_bin(pkg_name!())?;
     cmd.arg("next").arg("--config").arg(config.to_path_buf());
     cmd.assert()
         .success()
