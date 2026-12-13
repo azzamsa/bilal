@@ -1,6 +1,6 @@
 [package]
 name = "bilal"
-version = "1.11.0"
+version = "1.11.1"
 authors = ["azzamsa <me@azzamsa.com>"]
 categories = ["command-line-utilities", "date-and-time"]
 edition = "2024"
