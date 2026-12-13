@@ -1,0 +1,100 @@
+[tools]
+# Lint
+typos = "1.53.0"
+"cargo:cargo-edit" = "latest"
+# Audit
+"cargo:cargo-outdated" = "latest"
+"cargo:cargo-udeps" = "latest"
+"cargo:cargo-audit" = "latest"
+"cargo:cargo-release" = "latest"
+pinact = "latest"
+zizmor = "latest"
+actionlint = "latest"
+shellcheck = "latest"  # actionlint dependencies
+# Release
+git-cliff = "latest"
+
+[tasks.setup]
+hide = true
+description = "Setup the project"
+depends = ["hooks"]
+
+[tasks.check]
+description = "Check Code Qualite"
+depends = ["lint", "test"]
+
+[tasks.run]
+description = "Run the App"
+run = "cargo run"
+
+[tasks.fmt]
+description = "Format"
+run = "cargo fmt --all"
+
+[tasks.lint]
+hide = true
+description = "Run all linters"
+run = ["typos", "cargo fmt --all -- --check", "cargo clippy --all-targets --all-features -- -D warnings"]
+
+[tasks."test"]
+hide = true
+# Built-in cargo test, no nextest install needed.
+run = "cargo test --all-features"
+
+[tasks.up]
+hide = true
+description = "Upgrade dependencies"
+run = ["cargo upgrade --incompatible --recursive --verbose", "cargo update"]
+
+[tasks.audit]
+description = "Slow, thorough checks"
+depends = ["check"]
+run = [
+  "pinact run --check",
+  "actionlint",
+  "zizmor .github/workflows/",
+  "cargo +nightly udeps --all-targets",
+  "cargo outdated --root-deps-only",
+]
+
+#
+# Release
+#
+
+[tasks.release]
+description = "Cut a release: mise run release <level>"
+usage = '''
+arg "<level>" help="Release level" {
+  choices "major" "minor" "patch"
+}
+'''
+run = "cargo-release release ${usage_level?} --execute"
+
+[tasks."release:prepare"]
+hide = true
+# run by cargo-release's pre-release-hook"
+description = "Update CHANGELOG.md"
+usage = '''
+arg "<version>" help="Version tag, such as v4.1.3"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# cargo-release sets DRY_RUN=true during `release:check`: preview only, write nothing.
+if [ "${DRY_RUN:-false}" = "true" ]; then
+  git-cliff --unreleased --output --tag "${usage_version?}"
+else
+  git-cliff --tag "${usage_version?}"
+fi
+'''
+
+[tasks."release:check"]
+hide = true
+description = "Dry-run a release"
+depends = "audit"
+usage = '''
+arg "<level>" help="Release level" default="patch" {
+  choices "major" "minor" "patch"
+}
+'''
+run = "cargo-release release ${usage_level?}"

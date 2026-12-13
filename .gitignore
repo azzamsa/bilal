@@ -7,3 +7,6 @@ target/
 **/*.rs.bk
 
 tests/.config
+
+# Local-only mise config and tasks
+.mise/config.local.toml

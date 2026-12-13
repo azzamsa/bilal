@@ -2,48 +2,66 @@ name: CI
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
+env:
+  MISE_TASK_RUN_AUTO_INSTALL: false
+
 jobs:
   code_quality:
     name: Code Quality
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
         with:
           components: clippy, rustfmt
 
-      - uses: taiki-e/install-action@v2
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          tool: just,dprint,typos-cli
+          install: false
+          cache: true
 
-      - name: Ensure `fmt` has been run
-        run: just fmt-check
+      # Install cargo-binstall first so `cargo:*` tools download prebuilt binaries.
+      - name: Install cargo-binstall
+        run: mise use --global cargo-binstall
 
-      - name: Run clippy
-        run: just lint
+      - name: Install Tools
+        # Only the tools CI needs.
+        run: |
+          mise install typos
+
+      - name: Check Code Quality
+        run: mise run lint
 
   msrv:
     name: Minimum Supported Rust Version
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v3
-
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
-
-      - uses: taiki-e/install-action@v2
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          tool: just,nextest
+          persist-credentials: false
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
 
       - name: Change Timezone
         run: |
           sudo timedatectl set-timezone Asia/Jakarta
           timedatectl status
 
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install: false
+          cache: true
+
       - name: Run tests
-        run: just test
+        run: mise run test
 
   build:
     name: Build for ${{ matrix.build }}
@@ -54,15 +72,15 @@ jobs:
         include:
           - {
               build: linux-gnu,
-              os: ubuntu-24.04,
+              os: ubuntu-26.04,
               target: x86_64-unknown-linux-gnu,
             }
           - {
               build: linux-musl,
-              os: ubuntu-24.04,
+              os: ubuntu-26.04,
               target: x86_64-unknown-linux-musl,
             }
-          - { build: win-gnu, os: windows-2022, target: x86_64-pc-windows-gnu }
+          - { build: win-gnu, os: windows-2025, target: x86_64-pc-windows-gnu }
           - {
               build: win-msvc,
               os: windows-2025,
@@ -73,13 +91,15 @@ jobs:
               os: windows-2025,
               target: i686-pc-windows-msvc,
             }
-          - { build: macos, os: macos-14, target: x86_64-apple-darwin }
+          - { build: macos, os: macos-15, target: x86_64-apple-darwin }
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
         with:
           target: ${{ matrix.target }}
 
@@ -97,4 +117,4 @@ jobs:
             --allow-unauthenticated musl-tools
 
       - name: Build
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        run: cargo build --release --target ${{ matrix.target }}

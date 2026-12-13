@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#MISE description="Build a release archive"
+#MISE hide=true
+
+#
+# Build a release archive.
+#
+# - Stages the binary, README, license, changelog and docs into <name>-<version>-<target>/
+# - Creates a .zip on Windows, a gzipped tarball elsewhere
+# - Emits the resulting filename and path as GitHub Actions outputs (when run in CI)
+
+set -euo pipefail
+
+# Validate required inputs up front.
+: "${REPO_NAME:?REPO_NAME is required}"
+: "${RELEASE_VERSION:?RELEASE_VERSION is required}"
+: "${TARGET:?TARGET is required}"
+
+# Derive archive naming.
+PKG_BASENAME="${REPO_NAME}-${RELEASE_VERSION}-${TARGET}"
+BIN_DIR="target/${TARGET}/release"
+
+# Staging directory.
+PKG_STAGING="$(mktemp -d)"
+ARCHIVE_DIR="${PKG_STAGING}/${PKG_BASENAME}"
+mkdir -p "${ARCHIVE_DIR}/doc"
+
+# Copy docs alongside the binary.
+cp README.md LICENSE* "${ARCHIVE_DIR}/"
+cp CHANGELOG.md "${ARCHIVE_DIR}/doc/"
+cp -R docs/. "${ARCHIVE_DIR}/doc/"
+
+# Copy the binary and compress.
+if [[ "${TARGET}" == *windows* ]]; then
+  cp "${BIN_DIR}/${REPO_NAME}.exe" "${ARCHIVE_DIR}/"
+  PKG_NAME="${PKG_BASENAME}.zip"
+  (cd "${PKG_STAGING}" && 7z a "${PKG_NAME}" "${PKG_BASENAME}")
+else
+  cp "${BIN_DIR}/${REPO_NAME}" "${ARCHIVE_DIR}/"
+  PKG_NAME="${PKG_BASENAME}.tar.gz"
+  tar -czf "${PKG_STAGING}/${PKG_NAME}" -C "${PKG_STAGING}" "${PKG_BASENAME}"
+fi
+
+# Expose outputs to later workflow steps when running under GitHub Actions.
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  {
+    echo "PKG_NAME=${PKG_NAME}"
+    echo "PKG_PATH=${PKG_STAGING}/${PKG_NAME}"
+  } >> "${GITHUB_OUTPUT}"
+fi
